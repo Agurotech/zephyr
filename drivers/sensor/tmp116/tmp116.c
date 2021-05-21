@@ -10,6 +10,7 @@
 #include <drivers/i2c.h>
 #include <drivers/sensor.h>
 #include <sys/util.h>
+#include <drivers/sensor/tmp116.h>
 #include <sys/byteorder.h>
 #include <sys/__assert.h>
 #include <logging/log.h>
@@ -41,6 +42,30 @@ static int tmp116_reg_write(const struct device *dev, uint8_t reg,
 	uint8_t tx_buf[3] = {reg, val >> 8, val & 0xFF};
 
 	return i2c_write_dt(&cfg->bus, tx_buf, sizeof(tx_buf));
+}
+
+int tmp116_eeprom_read(const struct device *dev, _off_t offset, void *data,
+	size_t len)
+{
+	uint8_t reg;
+	uint16_t * dst = data;
+	int res = 0;
+	const size_t size_reg = sizeof(uint16_t);
+	if((offset + len) > 4*size_reg || offset % size_reg != 0 || len % size_reg != 0) {
+		return -EINVAL;
+	}
+
+	for(reg = (offset/2); reg < offset/2 + len/2; reg++) {
+		uint16_t val;
+		res = tmp116_reg_read(dev, reg + TMP116_REG_EEPROM1, &val);
+		if(res != 0) {
+			break;
+		}
+		*dst = sys_be16_to_cpu(val);
+		dst++;
+	}
+
+	return res;
 }
 
 /**
