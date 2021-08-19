@@ -115,6 +115,12 @@ config LOG_BACKEND_RTT_MODE_BLOCK
 	help
 	  Waits until there is enough space in the up-buffer for a message.
 
+config LOG_BACKEND_RTT_MODE_OVERWRITE
+	bool "Overwrite messages if up-buffer full"
+	help
+	  If there is not enough space in up-buffer for a message overwrite
+	  oldest one
+
 config LOG_BACKEND_RTT_SYST_ENABLE
 	bool "Enable RTT syst backend"
 	depends on LOG_MIPI_SYST_ENABLE
