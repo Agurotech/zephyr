@@ -235,13 +235,14 @@ static int data_out_overwrite_mode(uint8_t *data, size_t lenght, void *ctx)
 {
 	if (!is_sync_mode()) {
 		RTT_LOCK();
-	}
 
-	SEGGER_RTT_WriteWithOverwriteNoLock(CONFIG_LOG_BACKEND_RTT_BUFFER,
-					    data, lenght);
+		SEGGER_RTT_WriteWithOverwriteNoLock(CONFIG_LOG_BACKEND_RTT_BUFFER,
+					  data, lenght);
 
-	if (!is_sync_mode()) {
 		RTT_UNLOCK();
+	} else {
+		SEGGER_RTT_WriteWithOverwriteNoLock(CONFIG_LOG_BACKEND_RTT_BUFFER,
+											data, lenght);
 	}
 
 	return lenght;
