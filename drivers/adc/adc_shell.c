@@ -11,35 +11,7 @@
 #include <sys/util.h>
 #include <devicetree.h>
 
-#if DT_HAS_COMPAT_STATUS_OKAY(atmel_sam_afec)
-#define DT_DRV_COMPAT atmel_sam_afec
-#elif DT_HAS_COMPAT_STATUS_OKAY(atmel_sam0_adc)
-#define DT_DRV_COMPAT atmel_sam0_adc
-#elif DT_HAS_COMPAT_STATUS_OKAY(ite_it8xxx2_adc)
-#define DT_DRV_COMPAT ite_it8xxx2_adc
-#elif DT_HAS_COMPAT_STATUS_OKAY(microchip_xec_adc)
-#define DT_DRV_COMPAT microchip_xec_adc
-#elif DT_HAS_COMPAT_STATUS_OKAY(microchip_xec_adc_v2)
-#define DT_DRV_COMPAT microchip_xec_adc_v2
-#elif DT_HAS_COMPAT_STATUS_OKAY(nordic_nrf_adc)
-#define DT_DRV_COMPAT nordic_nrf_adc
-#elif DT_HAS_COMPAT_STATUS_OKAY(nordic_nrf_saadc)
-#define DT_DRV_COMPAT nordic_nrf_saadc
-#elif DT_HAS_COMPAT_STATUS_OKAY(nxp_kinetis_adc12)
-#define DT_DRV_COMPAT nxp_kinetis_adc12
-#elif DT_HAS_COMPAT_STATUS_OKAY(nxp_kinetis_adc16)
-#define DT_DRV_COMPAT nxp_kinetis_adc16
-#elif DT_HAS_COMPAT_STATUS_OKAY(st_stm32_adc)
-#define DT_DRV_COMPAT st_stm32_adc
-#elif DT_HAS_COMPAT_STATUS_OKAY(nuvoton_npcx_adc)
-#define DT_DRV_COMPAT nuvoton_npcx_adc
-#elif DT_HAS_COMPAT_STATUS_OKAY(ti_cc32xx_adc)
-#define DT_DRV_COMPAT ti_cc32xx_adc
-#elif DT_HAS_COMPAT_STATUS_OKAY(zephyr_adc_emul)
-#define DT_DRV_COMPAT zephyr_adc_emul
-#else
-#error No known devicetree compatible match for ADC shell
-#endif
+
 
 #define LOG_LEVEL CONFIG_LOG_DEFAULT_LEVEL
 #include <logging/log.h>
@@ -77,10 +49,10 @@ LOG_MODULE_REGISTER(adc_shell);
 #define CMD_HELP_GAIN	"Configure gain.\n"
 #define CMD_HELP_PRINT	"Print current configuration"
 
-#define NODE_LABELS(n) DT_INST_LABEL(n),
-#define ADC_HDL_LIST_ENTRY(label)					\
+
+#define ADC_HDL_LIST_ENTRY(n)					\
 	{								\
-		.device_label = label,					\
+		.device_label = DT_LABEL(n),					\
 		.channel_config = {					\
 			.gain = ADC_GAIN_1,				\
 			.reference = ADC_REF_INTERNAL,			\
@@ -88,9 +60,7 @@ LOG_MODULE_REGISTER(adc_shell);
 			.channel_id = 0,				\
 		},							\
 		.resolution = 0,					\
-	}
-
-#define INIT_MACRO() DT_INST_FOREACH_STATUS_OKAY(NODE_LABELS) "NA"
+	},
 
 #define CHOSEN_STR_LEN 20
 static char chosen_reference[CHOSEN_STR_LEN + 1] = "INTERNAL";
@@ -102,7 +72,21 @@ static struct adc_hdl {
 	struct adc_channel_cfg channel_config;
 	uint8_t resolution;
 } adc_list[] = {
-	FOR_EACH(ADC_HDL_LIST_ENTRY, (,), INIT_MACRO())
+	DT_FOREACH_STATUS_OKAY(atmel_sam_afec,  ADC_HDL_LIST_ENTRY)
+	DT_FOREACH_STATUS_OKAY(atmel_sam0_adc,  ADC_HDL_LIST_ENTRY)
+	DT_FOREACH_STATUS_OKAY(ite_it8xxx2_adc,  ADC_HDL_LIST_ENTRY)
+	DT_FOREACH_STATUS_OKAY(microchip_xec_adc,  ADC_HDL_LIST_ENTRY)
+	DT_FOREACH_STATUS_OKAY(microchip_xec_adc_v2,  ADC_HDL_LIST_ENTRY)
+	DT_FOREACH_STATUS_OKAY(nordic_nrf_adc,  ADC_HDL_LIST_ENTRY)
+	DT_FOREACH_STATUS_OKAY(nordic_nrf_saadc,  ADC_HDL_LIST_ENTRY)
+	DT_FOREACH_STATUS_OKAY(nxp_kinetis_adc12,  ADC_HDL_LIST_ENTRY)
+	DT_FOREACH_STATUS_OKAY(nxp_kinetis_adc16,  ADC_HDL_LIST_ENTRY)
+	DT_FOREACH_STATUS_OKAY(st_stm32_adc,  ADC_HDL_LIST_ENTRY)
+	DT_FOREACH_STATUS_OKAY(nuvoton_npcx_adc,  ADC_HDL_LIST_ENTRY)
+	DT_FOREACH_STATUS_OKAY(ti_cc32xx_adc,  ADC_HDL_LIST_ENTRY)
+	DT_FOREACH_STATUS_OKAY(zephyr_adc_emul,  ADC_HDL_LIST_ENTRY)
+	DT_FOREACH_STATUS_OKAY(ti_ads1119,  ADC_HDL_LIST_ENTRY)
+	DT_FOREACH_STATUS_OKAY(microchip_mcp3424,  ADC_HDL_LIST_ENTRY)
 };
 
 static struct adc_hdl *get_adc(const char *device_label)
@@ -418,8 +402,7 @@ SHELL_STATIC_SUBCMD_SET_CREATE(sub_adc_cmds,
 
 static void cmd_adc_dev_get(size_t idx, struct shell_static_entry *entry)
 {
-	/* -1 because the last element in the list is a "list terminator" */
-	if (idx < ARRAY_SIZE(adc_list) - 1) {
+	if (idx < ARRAY_SIZE(adc_list)) {
 		entry->syntax  = adc_list[idx].device_label;
 		entry->handler = NULL;
 		entry->subcmd  = &sub_adc_cmds;
